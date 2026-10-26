@@ -77,3 +77,70 @@ Osy# over strings, so the PDF objects it writes are all there to read and extend
 `model/PdfDocument.osy`, with no C# anywhere. `tests/` is the producer's own project: tests that parse the file they write back (page count, the text, the
 euro sign's WinAnsi byte, right alignment). It does not ship with the package.
 
+## Examples
+
+Taken from this package's own tests, which compile and run on every release.
+
+```osy
+using Osysharp.PdfWriter;
+
+[Test]
+void a_page_of_text_is_a_well_formed_pdf() {
+  var doc = new PdfDocument { Title = "Receipt KT-1040" };
+  doc.Text(50, 780, "Receipt", 20, true);
+  doc.Text(50, 750, "1 × Loafer (38)");
+  doc.TextRight(545, 750, "€120");
+  doc.Line(50, 740, 545, 740);
+  var file = Latin1(doc.ToBytes());
+
+  Assert.StartsWith("%PDF-1.4", file);
+  Assert.True(file.EndsWith("%%EOF\n"));
+  Assert.Contains("/BaseFont /Helvetica-Bold", file);
+  Assert.Contains("(Receipt) Tj", file);
+  Assert.Contains("(Receipt KT-1040)", file);
+  // `startxref` names the byte where `xref` begins, and the first object sits where the table says it does.
+  var xrefAt = Convert.ToInt32(file.Substring(file.LastIndexOf("startxref\n") + 10).Split("\n")[0]);
+  Assert.Equal(xrefAt, file.IndexOf("xref\n"));
+  var firstOffset = Convert.ToInt32(file.Substring(file.IndexOf("65535 f \n") + 9, 10));
+  Assert.Equal(firstOffset, file.IndexOf("1 0 obj"));
+}
+```
+
+From [`tests/pdf.test.osy`](tests/pdf.test.osy).
+
+```osy
+using Osysharp.PdfWriter;
+
+[Test]
+void the_euro_sign_and_a_dash_are_written_in_winansi() {
+  var doc = new PdfDocument();
+  doc.Text(50, 700, "€9 – Göteborg");
+  var file = Latin1(doc.ToBytes());
+  Assert.Contains("(" + (char)128 + "9 " + (char)150 + " G" + (char)246 + "teborg) Tj", file);
+}
+```
+
+From [`tests/pdf.test.osy`](tests/pdf.test.osy).
+
+```osy
+using Osysharp.PdfWriter;
+
+[Test]
+void parentheses_in_text_are_escaped() {
+  var doc = new PdfDocument();
+  doc.Text(50, 700, "Loafer (38)");
+  Assert.Contains("(Loafer \\(38\\)) Tj", Latin1(doc.ToBytes()));
+}
+```
+
+From [`tests/pdf.test.osy`](tests/pdf.test.osy).
+
+## Learn more
+
+- [Osysharp.PdfWriter in the package catalogue](https://osysharp.com/packages/#osysharp-pdfwriter)
+- [The Osy# reference](https://osysharp.com/reference/) — the language, the runtime and every kit
+- [`llms-full.txt`](https://osysharp.com/llms-full.txt) — the whole reference and specification as one Markdown file, for a coding agent
+
+## Licence
+
+MIT — see [`LICENSE`](LICENSE).
