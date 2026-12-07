@@ -8,9 +8,10 @@
 //
 // It is ordinary Osy# over strings and `Crypto.FromHex` — nothing privileged, and no C# anywhere.
 package Osysharp.PdfWriter {
-  version     "0.2.0";
-  minPlatform "0.14.0";
+  version     "0.3.0";
+  minPlatform "0.28.0";
   summary     "write a PDF — text in Helvetica, rules and pages — for receipts, invoices and slips.";
   model "model/*.osy";
+  layout "Osysharp.PdfWriter" members;
   tests "tests";
 }
